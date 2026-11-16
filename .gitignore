@@ -1,0 +1,27 @@
+# Android local and generated files
+.gradle/
+.idea/
+local.properties
+**/build/
+*.iml
+*.apk
+*.aab
+
+# Signing and local secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+secrets.properties
+credentials.json
+service-account*.json
+google-services.json
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
