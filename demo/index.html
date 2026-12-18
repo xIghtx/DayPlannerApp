@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day Planner</title>
+<meta name="description" content="고정 일정과 과제를 배치하고 집중 시간을 기록하는 하루 계획표">
+<style>
+  /* Hallmark · v2.0.0 · theme: specimen · dealt: 1/3 · genre: editorial · scope: app · shape: app screen · redesign: restyle · signature: ruled daily schedule */
+  /* Critique: The sections should read as one planner. Use rules to group related fields and reserve ink blue for making the plan. */
+  :root {
+    --paper: #f7f1e6;
+    --sheet: #fffaf1;
+    --ink: #251f1a;
+    --muted: #62584d;
+    --rule: #c9bcaa;
+    --field-rule: #8b7d6d;
+    --accent: #294872;
+    --accent-hover: #203b60;
+    --accent-active: #182e4c;
+    --on-accent: #fffdf8;
+    --tonal: #ece3d4;
+    --tonal-hover: #e0d4c1;
+    --tonal-active: #d7c9b3;
+    --disabled: #786e62;
+    --error: #8a351d;
+    --error-paper: #f5e6d7;
+    --fixed-ink: #39465a;
+    --fixed-paper: #e9ebef;
+    --task-ink: #4b4034;
+    --task-paper: #ede3d3;
+    --font-ui: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    --font-title: "Batang", "AppleMyungjo", "Noto Serif CJK KR", serif;
+    --radius: 4px;
+    --stack-gap: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.55;
+    word-break: keep-all;
+  }
+  main {
+    width: min(calc(100% - 32px), 720px);
+    margin: 36px auto 56px;
+    padding: 28px 36px 32px;
+    border-block-start: 3px solid var(--ink);
+    border-block-end: 1px solid var(--rule);
+    background: var(--sheet);
+  }
+  h1, h2, h3, legend { color: var(--ink); font-weight: 700; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+  h1 {
+    margin: 0 0 16px;
+    font-family: var(--font-title);
+    font-size: 36px;
+    line-height: 1.2;
+  }
+  h2, legend { font-size: 19px; }
+  h2 { margin: 0 0 8px; }
+  section { border-block-start: 1px solid var(--rule); padding: 12px 0; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { margin: 0 0 8px; padding: 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--stack-gap); }
+  label { display: grid; gap: 4px; min-width: 0; flex: 1 1 108px; color: var(--muted); font-size: 14px; font-weight: 700; }
+  input, button { font: inherit; min-height: 44px; border-radius: var(--radius); padding: 8px 12px; }
+  input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--field-rule);
+    color: var(--ink);
+    background: var(--sheet);
+    font-size: 16px;
+    font-weight: 400;
+  }
+  input[type="time"], input[type="number"], .plan-time { font-variant-numeric: tabular-nums; }
+  input::placeholder { color: var(--muted); }
+  input:hover { border-color: var(--ink); }
+  button {
+    border: 1px solid var(--field-rule);
+    background: var(--tonal);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  button:enabled:hover { background: var(--tonal-hover); }
+  button:enabled:active { background: var(--tonal-active); }
+  button:disabled { border-color: var(--rule); background: var(--sheet); color: var(--disabled); cursor: default; }
+  .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .primary:enabled:hover { background: var(--accent-hover); }
+  .primary:enabled:active { background: var(--accent-active); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  main > .row { border-block-start: 1px solid var(--rule); padding-block-start: 16px; }
+  main > .row button { flex: 1 1 128px; }
+
+  ul:empty { display: none; }
+  ul { padding-left: 20px; margin: 8px 0 0; }
+  li { overflow-wrap: anywhere; }
+  li + li { margin-block-start: 8px; }
+  #fixed-list, #task-list { list-style: none; padding: 0; }
+  #fixed-list li, #task-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--stack-gap);
+    border-block-start: 1px solid var(--rule);
+    padding-block-start: 8px;
+  }
+  li button { flex: none; background: var(--sheet); }
+  .error { color: var(--error); margin: 8px 0 0; }
+  .error:empty { margin: 0; }
+  input[aria-invalid="true"] { border-color: var(--error); background: var(--error-paper); box-shadow: inset 0 0 0 1px var(--error); }
+  .fixed-fields .error { flex-basis: 100%; order: 1; margin: 0; }
+  .fixed-fields .error:empty { position: absolute; }
+
+  #result { margin-top: 24px; padding-block-start: 16px; border-block-start: 2px solid var(--ink); }
+  #summary { margin: 0 0 12px; color: var(--muted); }
+  #unplaced { border: 1px solid var(--error); background: var(--error-paper); padding: 8px 12px; }
+  #unplaced h3 { font-size: 16px; margin: 0; }
+  #unplaced-list { margin-top: 4px; }
+  #plan-list { list-style: none; padding: 0; }
+  #plan-list li {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 0 12px 24px;
+  }
+  #plan-list li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 20px -20px;
+    inset-inline-start: 6px;
+    border-inline-start: 1px solid var(--rule);
+  }
+  #plan-list li::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-start: 0;
+    inline-size: 13px;
+    block-size: 13px;
+    border: 2px solid var(--task-ink);
+    border-radius: 50%;
+    background: var(--task-paper);
+    box-sizing: border-box;
+  }
+  #plan-list li:has(.plan-fixed)::after {
+    border-color: var(--fixed-ink);
+    border-radius: var(--radius);
+    background: var(--fixed-paper);
+  }
+  .plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .plan-time { font-weight: 700; white-space: nowrap; }
+  .plan-kind { border-radius: var(--radius); padding: 2px 8px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .plan-fixed { color: var(--fixed-ink); background: var(--fixed-paper); }
+  .plan-task { color: var(--task-ink); background: var(--task-paper); }
+
+  @media (max-width: 520px) {
+    main { width: calc(100% - 16px); margin: 12px auto 28px; padding: 16px 12px 20px; }
+    h1 { font-size: 30px; }
+    section { padding: 12px 0; }
+    .fixed-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fixed-fields > :first-child, .fixed-fields > button, .fixed-fields .error { grid-column: 1 / -1; }
+    .fixed-fields .error { order: 0; }
+    #task-form .row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    #task-form button { grid-column: 1 / -1; }
+  }
+  .mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .mast h1 { margin: 0; }
+  .settings { padding: 0 0 4px; }
+  .settings form { padding-bottom: 12px; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 24px; }
+  .workspace section + section { margin-top: 8px; }
+  .row.paired { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  form > .row + .row, fieldset > .row, #profile-form label { margin-bottom: 8px; }
+  #fixed-form fieldset > label, #task-form fieldset > label { margin-bottom: 8px; }
+  select {
+    width: 100%; min-width: 0; min-height: 44px; padding: 8px;
+    border: 1px solid var(--field-rule); border-radius: var(--radius);
+    background: var(--sheet); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400;
+  }
+  select:disabled, input:disabled { background: var(--tonal); color: var(--disabled); }
+  form button { margin-top: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .records { list-style: none; padding: 0; }
+  .records li { display: grid; gap: 8px; border-block-start: 1px solid var(--rule); padding-block: 8px; }
+  .detail { display: block; color: var(--muted); font-size: 14px; }
+  #plan-list li:has(button) { justify-items: start; }
+  #plan-list .rest-row { color: var(--muted); }
+  #plan-list .rest-row::after { inline-size: 9px; block-size: 9px; inset-inline-start: 2px; inset-block-start: 16px; }
+  #timer-panel { padding: 12px; border: 1px solid var(--accent); }
+  #timer-task, #timer-message { margin: 8px 0; }
+  #timer-clock { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  #progress-form label + label { margin-top: 8px; }
+  #result { margin-top: 8px; }
+  summary { font-weight: 700; cursor: pointer; min-height: 44px; padding: 8px 0; }
+  .notice { position: sticky; bottom: 8px; z-index: 1; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: var(--radius); }
+  @media (min-width: 780px) {
+    main { width: min(calc(100% - 32px), 1024px); }
+    .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+</style>
+<main>
+  <header class="mast"><h1 lang="en">Day Planner</h1><button id="sample" type="button">예시 불러오기</button></header>
+  <section class="settings"><details id="profile"><summary>학습 설문과 휴식 설정</summary>
+    <form id="profile-form">
+      <label>평소 과제를 끝내는 속도<select name="pace"><option value="0.8">빠른 편</option><option value="1" selected>보통</option><option value="1.3">시간이 필요한 편</option></select></label>
+      <label>한 번에 얼마나 집중하기 편한가요?<select name="focus"><option value="10">15분 정도</option><option value="5" selected>30분 정도</option><option value="3">45분 이상</option></select></label>
+      <button>설정 저장</button>
+    </form>
+  </details></section>
+  <div class="workspace">
+    <div>
+      <section aria-labelledby="day-title">
+        <h2 id="day-title">계획 설정</h2>
+        <form id="day-form">
+          <div class="row"><label>계획할 날짜<input id="day" name="day" type="date" required></label></div>
+          <div class="row paired">
+            <label>시작<input name="start" type="time" required></label>
+            <label>종료<input name="end" type="time" required></label>
+          </div>
+          <p id="day-error" class="error" role="status"></p>
+          <button id="generate" class="primary">계획 만들기</button>
+        </form>
+      </section>
+      <section>
+        <form id="fixed-form"><fieldset><legend>고정 일정</legend>
+          <label>일정 이름<input name="title" placeholder="예: 학원" maxlength="60" required></label>
+          <div class="row paired"><label>시작<input name="start" type="time" required></label>
+            <label>종료<input name="end" type="time" aria-describedby="fixed-error" required></label></div>
+          <p id="fixed-error" class="error" role="status"></p>
+          <button>일정 추가</button>
+        </fieldset></form>
+        <ul id="fixed-list" class="records"></ul>
+      </section>
+      <section>
+        <form id="task-form"><fieldset><legend>할 일</legend>
+          <div class="row paired"><label>과목<input name="subject" placeholder="예: 수학" maxlength="50" required></label>
+            <label>단원<input name="unitName" placeholder="예: 함수" maxlength="60"></label></div>
+          <div class="row paired"><label>작업 종류<select name="type"><option>문제풀이</option><option>읽기</option><option>암기</option><option>내용정리</option><option>오답노트</option><option>기타</option></select></label>
+            <label>직접 입력<input name="customType" maxlength="40" disabled></label></div>
+          <div class="row paired"><label>분량<input name="quantity" type="number" min="1" max="9999" required></label>
+            <label>단위<select name="measure"><option>문제</option><option>페이지</option><option>개</option><option>쪽</option><option>회</option></select></label></div>
+          <div class="row paired"><label>마감일<input name="deadline" type="date" required></label>
+            <label>예상 시간(분)<input name="manual" type="number" min="1" max="14400" placeholder="자동 추정"></label></div>
+          <label>배치 방식<select name="spread"><option value="once">한 번에 끝내기</option><option value="spread">마감일까지 나눠 하기</option></select></label>
+          <p id="task-error" class="error" role="status"></p><button>할 일 추가</button>
+        </fieldset></form>
+        <ul id="task-list" class="records"></ul>
+      </section>
+    </div>
+    <div>
+      <section id="timer-panel" aria-labelledby="timer-title" hidden>
+        <h2 id="timer-title">집중 타이머</h2><p id="timer-task"></p>
+        <output id="timer-clock" aria-label="남은 시간"></output><p id="timer-message" role="status"></p>
+        <div id="timer-actions" class="actions"><button id="pause" type="button">일시정지</button><button id="finish" type="button">종료하고 완료</button></div>
+        <form id="progress-form" hidden>
+          <label id="progress-label">끝낸 분량<input name="done" type="number" min="0" required></label>
+          <label>다음 고정 일정의 늦어도 시작할 시각 (선택)<input name="latest" type="time"></label>
+          <div class="actions"><button class="primary" value="continue">이어서 하기</button><button value="stop">기록하고 멈추기</button></div>
+        </form>
+      </section>
+      <section id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title">선택한 날의 계획</h2><p id="summary"></p>
+        <div id="unplaced" hidden><h3>배치하지 못한 분량</h3><ul id="unplaced-list"></ul></div>
+        <ul id="plan-list" role="list"></ul>
+      </section>
+      <section aria-labelledby="history-title"><h2 id="history-title">학습 기록</h2><p id="history-empty">타이머로 공부한 기록이 여기에 표시됩니다.</p><ul id="history-list" class="records"></ul></section>
+    </div>
+  </div>
+  <p id="app-status" class="notice" role="status" hidden></p>
+</main>
+
+<script>
+const DAY = 86400000;
+const dateKey = (date = new Date()) => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const datePlus = (day, offset) => new Date(Date.parse(day) + offset * DAY).toISOString().slice(0, 10);
+const dayCount = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
+const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+const clock = value => [Math.floor(value / 60), value % 60].map(n => String(n).padStart(2, '0')).join(':');
+const currentMinute = (now = new Date()) => now.getHours() * 60 + now.getMinutes();
+const remaining = task => Math.max(0, task.quantity - task.done);
+const taskName = task => [task.subject, task.unitName].filter(Boolean).join(' · ');
+
+function slotsBetween(start, end, blocked) {
+  const slots = [];
+  let cursor = start;
+  for (const item of [...blocked].sort((a, b) => a.start - b.start)) {
+    if (item.end <= cursor || item.start >= end) continue;
+    if (cursor < item.start) slots.push({ start: cursor, end: item.start });
+    cursor = Math.max(cursor, item.end);
+  }
+  if (cursor < end) slots.push({ start: cursor, end });
+  return slots;
+}
+
+function rateFor(task, state) {
+  const baseline = { '읽기': 2, '문제풀이': 3, '암기': 2, '내용정리': 4, '오답노트': 5 };
+  const initial = (baseline[task.type] || 3) * (state.profile?.pace || 1);
+  const records = state.history.filter(record => record.type === task.type && record.measure === task.measure && record.amount > 0);
+  const amount = records.reduce((sum, record) => sum + record.amount, 0);
+  const elapsed = records.reduce((sum, record) => sum + record.seconds / 60, 0);
+  return Math.max(0.25, (initial * 5 + elapsed) / (5 + amount));
+}
+
+function makePlan(state, day, now = new Date()) {
+  const today = dateKey(now);
+  const horizon = datePlus(today, 90);
+  const latest = state.tasks.filter(task => remaining(task) && task.deadline >= today)
+    .reduce((end, task) => task.deadline > end ? task.deadline : end, day < today ? today : day);
+  const last = latest > horizon ? horizon : latest;
+  const days = new Map();
+  const start = minutes(state.start);
+  const end = minutes(state.end);
+  const rest = state.profile?.rest ?? 5;
+  const active = state.timer;
+  const dates = Array.from({ length: dayCount(today, last) + 1 }, (_, offset) => datePlus(today, offset));
+  if (day < today) dates.unshift(day);
+  for (const date of dates) {
+    const fixed = state.fixed.filter(item => item.day === date).map(item => ({
+      ...item, kind: 'fixed', start: Math.min(item.end, item.actualStart ?? item.latest ?? item.start),
+    }));
+    const completed = state.history.filter(item => item.day === date).map(item => ({ ...item, kind: 'done' }));
+    const blocked = [...fixed, ...completed];
+    const entries = [...fixed, ...completed];
+    if (active?.day === date && active.end > active.start) {
+      const entry = { ...active, title: active.title, kind: 'active' };
+      blocked.push({ ...entry, end: entry.end + rest });
+      entries.push(entry);
+    }
+    const floor = date === today && !state.example ? Math.max(start, currentMinute(now)) : start;
+    days.set(date, { entries, slots: date < today ? [] : slotsBetween(floor, end, blocked) });
+  }
+
+  const unplaced = [];
+  const tasks = [...state.tasks].sort((a, b) => a.deadline.localeCompare(b.deadline) || Number(b.spread) - Number(a.spread));
+  for (const task of tasks) {
+    let left = Math.max(0, remaining(task) - (active?.taskId === task.id ? active.reserved ?? active.amount : 0));
+    if (!left) continue;
+    const eligible = [...days].filter(([date]) => date >= today && date >= (task.created || today) && date <= task.deadline);
+    const rate = task.manual ? task.manual / task.quantity : rateFor(task, state);
+    function place(amount, date, bucket, allowPartial) {
+      let placed = 0;
+      for (const slot of bucket.slots) {
+        const capacity = Math.floor((slot.end - slot.start) / rate + 1e-9);
+        const count = allowPartial ? Math.min(amount - placed, capacity) : capacity >= amount ? amount : 0;
+        if (count <= 0) continue;
+        const finish = slot.start + Math.ceil(count * rate);
+        bucket.entries.push({ kind: 'task', taskId: task.id, day: date, title: taskName(task), amount: count,
+          measure: task.measure, start: slot.start, end: finish });
+        slot.start = Math.min(slot.end, finish + rest);
+        placed += count;
+        if (placed === amount) break;
+      }
+      return placed;
+    }
+    if (task.spread && eligible.length) {
+      const initial = left;
+      eligible.forEach(([date, bucket], index) => {
+        const share = Math.floor(initial / eligible.length) + Number(index < initial % eligible.length);
+        left -= place(share, date, bucket, true);
+      });
+      // Redistribute unmet shares equally among days that still have room.
+      let available = eligible;
+      while (left && available.length) {
+        const share = Math.ceil(left / available.length);
+        available = available.filter(([date, bucket]) => {
+          const amount = Math.min(left, share);
+          if (!amount) return false;
+          const placed = place(amount, date, bucket, true);
+          left -= placed;
+          return placed === amount;
+        });
+      }
+    } else {
+      for (const [date, bucket] of eligible) {
+        if (place(left, date, bucket, false)) { left = 0; break; }
+      }
+    }
+    if (left) unplaced.push({ title: taskName(task), amount: left, measure: task.measure, deadline: task.deadline,
+      required: Math.ceil(left * rate), longest: eligible.reduce((longest, [, bucket]) => Math.max(longest,
+        ...bucket.slots.map(slot => slot.end - slot.start)), 0) });
+  }
+  for (const bucket of days.values()) bucket.entries.sort((a, b) => a.start - b.start);
+  return { days, unplaced };
+}
+
+
+const KEY = 'day-planner-v1';
+const get = id => document.getElementById(id);
+const field = (form, name) => form.elements.namedItem(name);
+const selectedDay = () => get('day').value || dateKey();
+const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const initial = () => ({ start: '16:00', end: '22:00', fixed: [], tasks: [], history: [], profile: null, timer: null, planned: false });
+let state = initial();
+let storageError = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && Array.isArray(saved.tasks) && Array.isArray(saved.fixed) && Array.isArray(saved.history)) state = { ...state, ...saved };
+} catch { storageError = true; }
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function action(label, callback) {
+  const button = element('button', label);
+  button.type = 'button';
+  button.onclick = callback;
+  return button;
+}
+function notice(message) {
+  const box = get('app-status');
+  box.textContent = message;
+  box.hidden = false;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { notice('저장 공간에 접근할 수 없습니다. 앱을 닫으면 이번 변경이 사라질 수 있습니다.'); }
+}
+function change() { save(); render(); }
+const dayForm = get('day-form');
+const fixedForm = get('fixed-form');
+const taskForm = get('task-form');
+const progressForm = get('progress-form');
+const profileForm = get('profile-form');
+get('day').value = state.day || dateKey();
+get('day').max = datePlus(dateKey(), 90);
+field(dayForm, 'start').value = state.start;
+field(dayForm, 'end').value = state.end;
+field(profileForm, 'pace').value = state.profile?.pace ?? 1;
+field(profileForm, 'focus').value = state.profile?.rest ?? 5;
+get('profile').open = !state.profile;
+
+function defaultDeadline() {
+  const due = field(taskForm, 'deadline');
+  due.min = selectedDay();
+  due.max = datePlus(selectedDay(), 90);
+  due.value = selectedDay();
+}
+defaultDeadline();
+
+function showError(errorId, message, input) {
+  const error = get(errorId);
+  error.textContent = message;
+  if (input) {
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    error.scrollIntoView({ block: 'nearest' });
+  }
+}
+for (const [form, errorId] of [[dayForm, 'day-error'], [fixedForm, 'fixed-error'], [taskForm, 'task-error']]) {
+  form.addEventListener('input', () => {
+    get(errorId).textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+  });
+}
+function syncCustom() {
+  const input = field(taskForm, 'customType');
+  input.disabled = field(taskForm, 'type').value !== '기타';
+  input.required = !input.disabled;
+}
+field(taskForm, 'type').onchange = syncCustom;
+get('day').onchange = () => { state.day = selectedDay(); defaultDeadline(); change(); };
+dayForm.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(dayForm);
+  if (data.get('start') >= data.get('end')) return showError('day-error', '종료를 시작보다 늦게 정해 주세요.', field(dayForm, 'end'));
+  if ([...fixedForm.querySelectorAll('input')].some(input => input.value)) {
+    return showError('fixed-error', '입력 중인 고정 일정을 추가하거나 입력을 지워 주세요.', field(fixedForm, 'title'));
+  }
+  if (['subject', 'unitName', 'quantity', 'manual', 'customType'].some(name => {
+    const input = field(taskForm, name);
+    return !input.disabled && (input.value || input.validity.badInput);
+  })) return showError('task-error', '입력 중인 할 일을 추가하거나 입력을 지워 주세요.', field(taskForm, 'subject'));
+  state.start = data.get('start');
+  state.end = data.get('end');
+  state.planned = true;
+  change();
+  get('result').scrollIntoView({ block: 'nearest' });
+};
+fixedForm.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(fixedForm);
+  const title = data.get('title').trim();
+  const start = minutes(data.get('start'));
+  const end = minutes(data.get('end'));
+  if (!title) return showError('fixed-error', '일정 이름을 입력해 주세요.', field(fixedForm, 'title'));
+  if (start >= end) return showError('fixed-error', '종료 시각을 시작 시각보다 늦게 입력해 주세요.', field(fixedForm, 'end'));
+  state.example = false;
+  state.fixed.push({ id: id(), day: selectedDay(), title, start, end });
+  if (state.timer?.day === selectedDay() && start < state.timer.end && end > state.timer.start) capTimer(start);
+  fixedForm.reset();
+  get('fixed-error').textContent = '';
+  change();
+};
+taskForm.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(taskForm);
+  const subject = data.get('subject').trim();
+  const type = data.get('type');
+  const custom = data.get('customType')?.trim();
+  if (!subject) return showError('task-error', '과목을 입력해 주세요.', field(taskForm, 'subject'));
+  if (type === '기타' && !custom) return showError('task-error', '작업 종류를 직접 입력해 주세요.', field(taskForm, 'customType'));
+  state.example = false;
+  state.tasks.push({ id: id(), subject, unitName: data.get('unitName').trim(), type: custom || type,
+    quantity: Number(data.get('quantity')), measure: data.get('measure'), deadline: data.get('deadline'),
+    created: selectedDay(), manual: Number(data.get('manual')), spread: data.get('spread') === 'spread', done: 0 });
+  taskForm.reset();
+  syncCustom();
+  defaultDeadline();
+  get('task-error').textContent = '';
+  change();
+};
+profileForm.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(profileForm);
+  state.profile = { pace: Number(data.get('pace')), rest: Number(data.get('focus')) };
+  change();
+  get('profile').open = false;
+  notice('학습 설정을 저장했습니다.');
+};
+
+function effectiveStart(item) { return Math.min(item.end, item.actualStart ?? item.latest ?? item.start); }
+function nextFixed(day, now) {
+  return state.fixed.filter(item => item.day === day && item.end > now)
+    .sort((a, b) => effectiveStart(a) - effectiveStart(b))[0];
+}
+function startTimer(task, amount, force = false) {
+  const date = dateKey();
+  const now = currentMinute();
+  const next = nextFixed(date, now);
+  const limit = Math.min(next ? effectiveStart(next) : 1440, minutes(state.end));
+  if (state.timer || !remaining(task) || amount <= 0) return;
+  if (!force && !state.example && now < minutes(state.start)) return notice('계획 시작 시각 이후에 타이머를 시작할 수 있습니다.');
+  const rate = task.manual ? task.manual / task.quantity : rateFor(task, state);
+  const available = state.example && !next ? 1440 - now : limit - now;
+  if (available <= 0) return notice('지금은 고정 일정 중이거나 계획 가능 시간이 끝났습니다.');
+  const duration = Math.min(available, Math.ceil(amount * rate));
+  const reserved = Math.min(amount, Math.floor(duration / rate));
+  const startedAt = Date.now();
+  state.timer = { taskId: task.id, title: taskName(task), amount, reserved, day: date, start: now, end: now + duration,
+    startedAt, runningSince: startedAt, elapsed: 0, pauses: [], duration: duration * 60000,
+    boundary: startedAt - (startedAt % 60000) + available * 60000, expired: false };
+  change();
+  get('timer-panel').scrollIntoView({ block: 'nearest' });
+}
+function elapsedAt(timer, now = Date.now()) {
+  return Math.min(timer.duration, timer.elapsed + (timer.runningSince === null ? 0 : Math.max(0, Math.min(now, timer.boundary) - timer.runningSince)));
+}
+function capTimer(minute) {
+  const timer = state.timer;
+  if (!timer || timer.day !== dateKey()) return;
+  const now = Date.now();
+  const boundary = now - (now % 60000) + (minute - currentMinute()) * 60000;
+  timer.boundary = Math.min(timer.boundary, boundary);
+  timer.end = Math.max(timer.start, Math.min(timer.end, minute));
+  const task = state.tasks.find(item => item.id === timer.taskId);
+  const rate = task.manual ? task.manual / task.quantity : rateFor(task, state);
+  timer.reserved = Math.min(timer.amount, Math.floor((timer.end - timer.start) / rate));
+}
+function finishTimer(amount) {
+  const timer = state.timer;
+  const task = state.tasks.find(item => item.id === timer.taskId);
+  const seconds = Math.round(elapsedAt(timer) / 1000);
+  task.done = Math.min(task.quantity, task.done + amount);
+  state.history.push({ id: id(), title: timer.title, day: timer.day, start: timer.start,
+    end: Math.max(timer.start, Math.min(timer.end, timer.day === dateKey() ? currentMinute() + 1 : timer.end)),
+    type: task.type, measure: task.measure, amount, seconds, pauses: timer.pauses });
+  state.timer = null;
+  progressForm.reset();
+  change();
+  return task;
+}
+get('pause').onclick = () => {
+  const timer = state.timer;
+  if (!timer || timer.expired) return;
+  if (timer.runningSince !== null) {
+    timer.elapsed = elapsedAt(timer);
+    timer.runningSince = null;
+    timer.pauses.push(Date.now());
+  } else {
+    timer.runningSince = Date.now();
+    timer.end = Math.min(Math.ceil((timer.boundary - timer.startedAt) / 60000) + timer.start,
+      currentMinute() + Math.ceil((timer.duration - timer.elapsed) / 60000));
+  }
+  change();
+};
+get('finish').onclick = () => {
+  if (!state.timer || state.timer.expired) return;
+  const task = state.tasks.find(item => item.id === state.timer.taskId);
+  finishTimer(remaining(task));
+  notice('할 일을 완료하고 실제 작업 시간을 기록했습니다.');
+};
+progressForm.onsubmit = event => {
+  event.preventDefault();
+  if (!state.timer?.expired) return;
+  const data = new FormData(progressForm);
+  const continuing = event.submitter?.value === 'continue';
+  const amount = Number(data.get('done'));
+  const latest = data.get('latest');
+  const task = state.tasks.find(item => item.id === state.timer.taskId);
+  if (continuing && latest && remaining(task) > amount) {
+    const now = currentMinute();
+    const next = nextFixed(dateKey(), now);
+    const time = minutes(latest);
+    const following = next && state.fixed.filter(item => item.day === next.day && item.id !== next.id && item.start >= next.start)
+      .reduce((earliest, item) => Math.min(earliest, effectiveStart(item)), next.end);
+    if (!next || next.actualStart !== undefined || time <= now || time < next.start || time >= following) {
+      get('timer-message').textContent = '다음 고정 일정의 원래 시작 이후이면서, 현재보다 늦고 다른 고정 일정과 겹치지 않는 시각을 입력해 주세요.';
+      field(progressForm, 'latest').focus();
+      return;
+    }
+    next.latest = time;
+  }
+  finishTimer(amount);
+  if (continuing && remaining(task)) startTimer(task, remaining(task), true);
+  else notice('끝낸 분량과 실제 작업 시간을 기록했습니다.');
+};
+
+get('sample').onclick = () => {
+  if (state.timer || state.fixed.length || state.tasks.length || state.history.length) return;
+  const day = dateKey();
+  get('day').value = day;
+  defaultDeadline();
+  state.day = day;
+  state.example = true;
+  state.planned = true;
+  state.fixed.push({ id: id(), day, title: '수학 학원', start: 1080, end: 1200 });
+  for (const [subject, unitName, quantity, measure, manual, spread, days] of [
+    ['수학', '함수 문제풀이', 20, '문제', 60, false, 0],
+    ['영어', '단어 복습', 15, '개', 30, false, 0],
+    ['과학', '탐구 보고서', 8, '페이지', 120, false, 0],
+    ['수학', '오답노트', 8, '문제', 40, false, 0],
+    ['국어', '비문학 지문 읽기', 24, '페이지', 72, true, 2],
+  ]) state.tasks.push({ id: id(), subject, unitName, quantity, measure, manual, spread, type: '문제풀이',
+    deadline: datePlus(day, days), created: day, done: 0 });
+  change();
+  get('result').scrollIntoView({ block: 'nearest' });
+};
+
+function addQuantity(task) {
+  const value = window.prompt(`추가할 분량(${task.measure})을 입력해 주세요.`);
+  if (value === null) return;
+  const amount = Number(value);
+  if (!Number.isInteger(amount) || amount < 1 || task.quantity + amount > 9999) return notice('추가 후 전체 분량이 1~9999 사이가 되도록 입력해 주세요.');
+  if (task.manual) task.manual = task.manual * (task.quantity + amount) / task.quantity;
+  task.quantity += amount;
+  change();
+}
+function renderLists() {
+  const day = selectedDay();
+  get('sample').disabled = Boolean(state.timer || state.fixed.length || state.tasks.length || state.history.length);
+  get('fixed-list').replaceChildren(...state.fixed.filter(item => item.day === day).map(item => {
+    const li = element('li');
+    const details = item.actualStart !== undefined ? ` · 실제 시작 ${clock(item.actualStart)}` : '';
+    li.append(element('span', `${item.title} · ${clock(item.start)}–${clock(item.end)}${details}`));
+    const controls = element('div', undefined, 'actions');
+    if (item.day === dateKey() && item.actualStart === undefined) controls.append(action('시작 기록', () => {
+      item.actualStart = currentMinute();
+      if (state.timer?.day === item.day && item.actualStart < item.end) capTimer(item.actualStart);
+      change();
+    }));
+    controls.append(action('삭제', () => { state.fixed = state.fixed.filter(fixed => fixed.id !== item.id); change(); }));
+    li.append(controls);
+    return li;
+  }));
+  get('task-list').replaceChildren(...state.tasks.map(task => {
+    const li = element('li');
+    const forecast = Math.ceil(task.manual || rateFor(task, state) * task.quantity);
+    const description = element('div');
+    description.append(element('strong', taskName(task)), element('span',
+      `${task.type} · ${task.done}/${task.quantity}${task.measure} · 예상 ${forecast}분 · 마감 ${task.deadline.slice(5)}`, 'detail'));
+    li.append(description);
+    const controls = element('div', undefined, 'actions');
+    if (remaining(task)) controls.append(action('분량 추가', () => addQuantity(task)));
+    if (!state.timer && task.created <= dateKey() && task.deadline >= dateKey() && remaining(task)) {
+      controls.append(action('타이머', () => startTimer(task, remaining(task))));
+    }
+    if (!task.done && state.timer?.taskId !== task.id) controls.append(action('삭제', () => {
+      state.tasks = state.tasks.filter(item => item.id !== task.id);
+      change();
+    }));
+    li.append(controls);
+    return li;
+  }));
+  get('history-empty').hidden = state.history.length > 0;
+  get('history-list').replaceChildren(...[...state.history].reverse().map(item => element('li',
+    `${item.day.slice(5)} · ${item.title} · ${item.amount}${item.measure} · 실제 ${Math.floor(item.seconds / 60)}분 ${item.seconds % 60}초 · 집중 중단 ${item.pauses.length}회`)));
+}
+
+function renderPlan() {
+  get('result').hidden = !state.planned;
+  if (!state.planned) return;
+  const day = selectedDay();
+  const plan = makePlan(state, day);
+  const bucket = plan.days.get(day);
+  const entries = bucket?.entries || [];
+  const taskCount = entries.filter(entry => entry.kind === 'task').length;
+  get('unplaced').hidden = !plan.unplaced.length;
+  get('unplaced-list').replaceChildren(...plan.unplaced.map(item => element('li',
+    `${item.title} · ${item.amount}${item.measure} · 약 ${item.required}분 필요 · 배치 시 가장 긴 연속 구간 ${item.longest}분 (마감 ${item.deadline.slice(5)})`)));
+  const rows = [];
+  let previousTask;
+  for (const entry of entries) {
+    if (entry.kind === 'task' && previousTask?.end < entry.start) {
+      const breakEnd = Math.min(entry.start, previousTask.end + (state.profile?.rest ?? 5));
+      if (breakEnd > previousTask.end) rows.push({ title: '휴식', start: previousTask.end, end: breakEnd, kind: 'rest' });
+    }
+    rows.push(entry);
+    previousTask = entry.kind === 'task' ? entry : undefined;
+  }
+  const start = minutes(state.start);
+  const floor = day === dateKey() && !state.example ? Math.max(start, currentMinute()) : start;
+  const free = day < dateKey() ? 0 : slotsBetween(floor, minutes(state.end), rows)
+    .reduce((sum, slot) => sum + slot.end - slot.start, 0);
+  get('summary').textContent = `${day.slice(5)} · 할 일 ${taskCount}건 배치 · 남은 빈 시간 ${free}분`;
+  get('plan-list').replaceChildren(...(rows.length ? rows.map(timelineRow) : [element('li', '이 날짜에 표시할 일정이 없습니다.')]));
+}
+function timelineRow(entry) {
+  const labels = { fixed: '고정 일정', task: '할 일', done: '학습 기록', active: '진행 중', rest: '휴식' };
+  const li = element('li');
+  if (entry.kind === 'rest') li.className = 'rest-row';
+  const meta = element('div', undefined, 'plan-meta');
+  meta.append(element('span', `${clock(entry.start)}–${clock(entry.end)}`, 'plan-time'),
+    element('span', labels[entry.kind], `plan-kind ${entry.kind === 'fixed' ? 'plan-fixed' : 'plan-task'}`));
+  li.append(meta);
+  if (entry.kind !== 'rest') li.append(element('span', entry.measure ? `${entry.title} · ${entry.amount}${entry.measure}` : entry.title));
+  if (entry.kind === 'task' && entry.day === dateKey() && !state.timer) {
+    li.append(action('타이머 시작', () => {
+      const task = state.tasks.find(item => item.id === entry.taskId);
+      startTimer(task, Math.min(entry.amount, remaining(task)));
+    }));
+  }
+  return li;
+}
+
+function updateTimer() {
+  const timer = state.timer;
+  if (!timer) return;
+  const now = Date.now();
+  const left = timer.expired ? 0 : Math.ceil(Math.max(0, Math.min(timer.duration - elapsedAt(timer, now), timer.boundary - now)) / 1000);
+  get('timer-clock').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  if (!left && !timer.expired) {
+    timer.elapsed = elapsedAt(timer, now);
+    timer.runningSince = null;
+    timer.expired = true;
+    save();
+    renderTimer();
+  }
+}
+function renderTimer() {
+  const timer = state.timer;
+  get('timer-panel').hidden = !timer;
+  if (!timer) return;
+  const task = state.tasks.find(item => item.id === timer.taskId);
+  get('timer-task').textContent = `${timer.title} · 목표 ${timer.amount}${task.measure}`;
+  get('timer-actions').hidden = timer.expired;
+  progressForm.hidden = !timer.expired;
+  field(progressForm, 'done').max = remaining(task);
+  get('pause').textContent = timer.runningSince === null ? '다시 시작' : '일시정지';
+  get('timer-message').textContent = timer.expired ? `시간이 끝났습니다. 지금까지 끝낸 분량(${task.measure})을 입력해 주세요.` : '';
+  updateTimer();
+}
+function render() { renderLists(); renderPlan(); renderTimer(); }
+render();
+if (storageError) notice('이전에 저장한 데이터를 읽을 수 없습니다.');
+setInterval(updateTimer, 250);
+
+</script>
+</html>
