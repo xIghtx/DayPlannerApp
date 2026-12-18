@@ -25,4 +25,4 @@ Android SDK Platform 35, Build Tools 35.0.0, JDK 17이 필요합니다. [Android
 
 `build-apk/DayPlanner.apk`가 생성됩니다. 앱 화면은 `demo/index.html`에서 관리하며, 빌드에서 같은 파일을 APK에 포함합니다.
 
-검증은 규칙 기반 배치 테스트, Chrome 360×640 기능 테스트, `apksigner verify` 및 `aapt2 dump badging`으로 수행했습니다. Android 실기기 설치 검증에는 연결된 기기가 필요합니다.
+검증은 규칙 기반 배치 테스트, Chrome 360×640 기능 테스트, `apksigner verify` 및 `aapt2 dump badging`으로 수행했습니다.
